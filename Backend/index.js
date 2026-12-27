@@ -43,7 +43,7 @@ const startServer = async () =>{
             // Because our backend needs to check the database connection before starting the HTTP server
 
     try {
-        const connection = await db.getConnection();
+        const connection = await db.connect();
             // await => means JavaScript waits for the database operation to finish before executing the next line.
         connection.release();
         // console.log(error.message);

@@ -32,8 +32,8 @@ export const getRecentConversationRows = async (limit = 5) =>{
     // Number.parseInt() converts a string into an integer.
     const safeLimit = Number.isNaN(normalizedLimit) || normalizedLimit <= 0 ? 20 : normalizedLimit;
 
-    const [rows] = await db.execute(
-        `SELECT id, role, content, craeted_at FROM conversations ORDER BY id DESC LIMIT ${safeLimit}`,
+   const { rows } = await db.query(
+        `SELECT id, role, content, created_at FROM conversations ORDER BY id DESC LIMIT ${safeLimit}`,
     );
     return rows.reverse();
 }
@@ -173,8 +173,8 @@ Your identity and purpose are strictly limited to being a professional programmi
 };
 
 const getMessageById = async messageID => {
-    const [rows] = await db.execute(
-        'SELECT id, role, content, token_count, craeted_at FROM conversations WHERE id = ? LIMIT 1', [messageID],
+const { rows } = await db.query(
+        'SELECT id, role, content, token_count, created_at FROM conversations WHERE id = $1 LIMIT 1', [messageID],
     );
 
     if (!rows[0]) return null;
@@ -183,7 +183,7 @@ const getMessageById = async messageID => {
         role: rows[0].role,
         content: rows[0].content,
         tokenCount: Number(rows[0].token_count || 0),
-        createdAT: rows[0].craeted_at,
+        createdAt: rows[0].created_at,
     };
 }
 
@@ -205,9 +205,9 @@ export async function createConversationService(question) {
 // get recent convesations 
         const historyRows = await getRecentConversationRows(5);
 
-         // save to database user question 
-    const [result] = await db.execute(
-        'INSERT INTO conversations (content, role) VALUES (?, "user")', [ question,
+         // save to database user question
+    const { rows: userRows } = await db.query(
+        "INSERT INTO conversations (content, role) VALUES ($1, 'user') RETURNING id", [ question,
         ]);
 
 
@@ -216,14 +216,14 @@ export async function createConversationService(question) {
          question,
        });
 
-        const [createAssistantMessageResult] = await db.execute(
-          "INSERT INTO conversations (role, content, token_count) VALUES (?, ?, ?)",
+        const { rows: assistantRows } = await db.query(
+          "INSERT INTO conversations (role, content, token_count) VALUES ($1, $2, $3) RETURNING id",
           ['assistant', text, totalTokenCount ?? null],
         );
 
 
-        const userConversation = await getMessageById(result.insertId);
-        const assistantConversation = await getMessageById(createAssistantMessageResult.insertId);
+        const userConversation = await getMessageById(userRows[0].id);
+        const assistantConversation = await getMessageById(assistantRows[0].id);
 
         return {
             userConversation,

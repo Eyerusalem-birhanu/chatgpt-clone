@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS conversations (
-    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    role ENUM('user', 'assistant') NOT null,
+    id BIGSERIAL PRIMARY KEY,
+    role VARCHAR(20) NOT NULL CHECK (role IN ('user', 'assistant')),
     content TEXT NOT NULL,
-    token_count INT UNSIGNED NOT NULL DEFAULT 0,
-    craeted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    token_count INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
